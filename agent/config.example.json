@@ -1,0 +1,59 @@
+{
+  "allow_public_bind": false,
+  "allowedRoots": [
+    "workspace"
+  ],
+  "bind_host": "127.0.0.1",
+  "bound_keys": {
+    "enabled": false
+  },
+  "budget": {
+    "daily_cap": 0.0,
+    "prices": {},
+    "total_cap": 0.0
+  },
+  "confirm_required_for": [
+    "write",
+    "shell",
+    "gui",
+    "unsafe"
+  ],
+  "confirmation_ttl_seconds": 300,
+  "pairing": {
+    "code_ttl_seconds": 600,
+    "enabled": true,
+    "max_attempts": 5
+  },
+  "permissions": {
+    "gui": false,
+    "read": true,
+    "shell": false,
+    "unsafe": false,
+    "write": false
+  },
+  "pin_sha256": "",
+  "port": 8101,
+  "precise_click": {
+    "crop_h": 120,
+    "crop_w": 160,
+    "enabled": false,
+    "max_drift": 0.08,
+    "max_move_px": 80,
+    "zoom": 3
+  },
+  "replay": {
+    "enabled": false,
+    "max_bytes": 100663296,
+    "max_seconds": 20
+  },
+  "update_policy": "notify_only",
+  "shell_mode": "direct",
+  "connector": {
+    "mode": "off",
+    "rate_limit_per_minute": 120,
+    "auth_fail_limit": 10
+  },
+  "remote_approval": {
+    "enabled": false
+  }
+}

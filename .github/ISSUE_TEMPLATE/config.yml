@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞私下报告
+    url: https://github.com/Didibao123/muse-pc-suite/security/advisories/new
+    about: >-
+      安全漏洞不要开公开 issue，请按 SECURITY.md 的方式私下报告。
+      任何 issue 里都不要粘贴密钥（agent-key.txt、X-Key、API Key 等）、
+      日志文件内容或配置文件全文；报错只贴脱敏后的关键行。
+  - name: 使用与部署问题先看文档
+    url: https://github.com/Didibao123/muse-pc-suite/blob/main/README.md
+    about: >-
+      部署、权限、安全模型与现状未验证项见 README.md（英文版 README.en.md）；
+      让 Muse 部署见 SKILL.md，MCP 入口见 docs/mcp.md，打包见 docs/build.md。

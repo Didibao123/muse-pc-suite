@@ -1,0 +1,54 @@
+# Secrets — never commit
+agent-key.txt
+.agent-key-cache
+.agent-pin-cache
+*.key
+*.pem
+.env
+config.json
+projects.json
+config.json.last-good
+*.bak
+*.bak-*
+alert-webhook.txt
+credential.json
+settings.json
+agent-budget.jsonl
+agent-index.db
+agent-bound-keys.json
+
+# Logs & runtime state
+*.log
+*.jsonl
+agent-audit.jsonl
+agent-actions.log
+launch-request.txt
+VERSION
+backup-*/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-test/
+venv/
+vendor/
+
+# QA / audit artifacts — never release files
+screenshots*/
+*.bak-*/
+*.pre-rollback-*/
+
+# Build / packaging
+build/
+dist/
+*.spec
+*.exe
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+agent-pairing.json
+agent-tasks.json
