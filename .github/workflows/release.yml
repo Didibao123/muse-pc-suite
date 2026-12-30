@@ -1,0 +1,49 @@
+name: Release (cloud packaging)
+
+# Cloud packaging: build the Windows portable bundle on GitHub-hosted
+# runners so the maintainer's PC never waits for PyInstaller.
+# Trigger by pushing a version tag (v0.9, v1.0, ...) or manually.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: |
+          pip install PySide6 Pillow pyinstaller
+          pip install winrt-Windows.Media.Ocr winrt-Windows.Globalization winrt-Windows.Storage winrt-Windows.Graphics.Imaging
+      - name: All tests (agent + center, nothing skipped)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python run_all_tests.py --require-all
+      - name: Build exe bundle + clean-data-dir smoke
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File build_windows.ps1 -SmokeTest
+      - name: Upload portable bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusePCSuite-portable
+          path: |
+            dist/MusePCSuite-portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Attach bundle to GitHub Release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/MusePCSuite-portable.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

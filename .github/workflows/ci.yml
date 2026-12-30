@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # Agent logic is standard-library only (screenshot/OCR tiers aside),
+  # so the agent suite also runs on Linux for a fast signal.
+  agent-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pillow (screenshot tier tests)
+        run: pip install Pillow
+      - name: Agent tests
+        run: python run_all_tests.py --agent-dir agent --no-center
+
+  # Full suite + packaging smoke on the real target platform.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test/build dependencies
+        run: |
+          pip install PySide6 Pillow pyinstaller
+          pip install winrt-Windows.Media.Ocr winrt-Windows.Globalization winrt-Windows.Storage winrt-Windows.Graphics.Imaging
+      - name: All tests (agent + center, nothing skipped)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python run_all_tests.py --require-all
+      - name: Build exe bundle + clean-data-dir smoke (agent health + watchdog self-heal)
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File build_windows.ps1 -SmokeTest
+      - name: Upload portable bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: MusePCSuite-portable
+          path: |
+            dist/MusePCSuite-portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
