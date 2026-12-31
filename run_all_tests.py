@@ -125,6 +125,9 @@ def main(argv=None):
             if os.environ.get("GITHUB_ACTIONS"):
                 msg = "%0A".join(tail).replace("%", "%25")[:3000]
                 print(f"::error title=FAIL {name}::{msg}")
+    if failed and os.environ.get("GITHUB_ACTIONS"):
+        print("::error title=FAILED FILES::" +
+              ", ".join(n for n, _ in failed))
     print(f"\n{len(passed)} passed, {len(failed)} failed, "
           f"{len(skipped)} skipped, {len(tests)} total")
     if skipped:
