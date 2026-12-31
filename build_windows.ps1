@@ -126,6 +126,10 @@ if ($SmokeTest) {
     $smokeHome = Join-Path $env:TEMP ("MusePCSuite-smoke-" + [guid]::NewGuid().ToString("N"))
     $env:MUSE_PC_SUITE_HOME = $smokeHome
     try {
+        $diag = Start-Process "dist\MusePCSuite\MusePCAgent.exe" -PassThru -NoNewWindow -RedirectStandardOutput "$smokeHome\agent-diag.log" -RedirectStandardError "$smokeHome\agent-diag-err.log"
+        $diagOk = $diag.WaitForExit(15000)
+        Write-Host "::notice title=agent-diag::exited=$diagOk code=$(if($diagOk){$diag.ExitCode}else{'running'})"
+        if (-not $diagOk) { $diag.Kill() }
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
         $smokeOk = $proc.WaitForExit(600000)
         if (-not $smokeOk) { $proc.Kill() }
