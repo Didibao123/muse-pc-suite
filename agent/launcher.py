@@ -101,7 +101,10 @@ def spawn(cmd, log_path, env, minimized=False):
         # CREATE_NO_WINDOW alone: adding STARTUPINFO SW_SHOWMINNOACTIVE
         # hung Popen on the GitHub Windows runner (CI smoke, agent.log
         # created, child never spawned).
-        kw["creationflags"] = subprocess.CREATE_NO_WINDOW if minimized else 0
+        kw["creationflags"] = (subprocess.CREATE_NO_WINDOW
+                               | subprocess.CREATE_NEW_PROCESS_GROUP
+                               ) if minimized else 0
+    kw["close_fds"] = True
     return subprocess.Popen(cmd, **kw)
 
 
