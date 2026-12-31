@@ -104,7 +104,7 @@ def main(argv=None):
         except OSError:
             pass
         file_env = dict(env, MUSE_AGENT_AUDIT_FILE=audit)
-        if os.environ.get("GITHUB_ACTIONS"):
+        if os.environ.get("RUNNER_OS") == "Windows":
             print(f"::notice title=RUN::{name}", flush=True)
         try:
             r = subprocess.run([sys.executable, path],
