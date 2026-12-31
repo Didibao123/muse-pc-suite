@@ -136,7 +136,10 @@ if ($SmokeTest) {
         # which then holds port 8101 with a different key and
         # the smoke health check can never pass.
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
+        $null = $proc.Handle  # cache handle or ExitCode reads $null after exit (PS quirk: smoke passed, script still failed)
         $smokeOk = $proc.WaitForExit(240000)
+        $proc.Refresh()
+        Write-Host "::notice title=smoke-exit::ok=$smokeOk code=$($proc.ExitCode)"
         if (-not $smokeOk) { $proc.Kill() }
         if (-not $smokeOk -or $proc.ExitCode -ne 0) {
             Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'key|config|pairing|bound' } | ForEach-Object {

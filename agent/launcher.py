@@ -320,7 +320,12 @@ def main(argv=None):
         # agent to exit, then reap our own children.
         if named.get("watchdog") is not None:
             terminate_children([named["watchdog"]], timeout=3)
-        shutdown_agent(info)
+        # A watchdog-respawned agent may still be binding when we ask
+        # it to shut down; retry briefly so smoke leaves no orphan.
+        for _ in range(5):
+            if shutdown_agent(info):
+                break
+            time.sleep(1)
         terminate_children(children)
         lock.release()
 
