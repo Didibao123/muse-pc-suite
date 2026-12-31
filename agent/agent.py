@@ -3521,7 +3521,7 @@ def main():
         _audit("root_selfcheck_warning", {"issue": warning["issue"]})
     if connector_mode() != "off":
         print(f"connector /mcp-only listener: {_ensure_mcp_listener()}")
-    print(f"muse-pc-agent v0.9 on {host}:{CFG['port']} roots={CFG['allowedRoots']}")
+    print(f"muse-pc-agent v0.9 on {host}:{CFG['port']} roots={CFG['allowedRoots']}", flush=True)
     class Server(ThreadingHTTPServer):
         # POSIX: reuse lets the watchdog rebind immediately after a
         # crash/kill instead of failing on TIME_WAIT for ~60s.

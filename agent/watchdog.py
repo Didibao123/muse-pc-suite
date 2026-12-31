@@ -138,7 +138,11 @@ def health_detail(cfg, timeout=None):
             req = urllib.request.Request(url + "/health",
                                          headers={"X-Key": key})
             try:
-                with urllib.request.urlopen(req, timeout=timeout) as r:
+                # Direct only: system proxy must not eat loopback probes
+                # (same CI-smoke hang as launcher.agent_health).
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({}))
+                with opener.open(req, timeout=timeout) as r:
                     if r.status == 200:
                         return "ok", url
             except urllib.error.HTTPError as e:

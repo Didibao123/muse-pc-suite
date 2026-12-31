@@ -137,12 +137,21 @@ def _smoke_log(info, msg):
         pass
 
 
+def _direct_open(req, timeout):
+    # Never route loopback/Tailscale health checks through a system
+    # proxy: urllib honours env AND Windows registry proxy settings,
+    # and a dead proxy makes urlopen hang past its timeout on the
+    # GitHub Windows runner (CI smoke: spawned, then 240s silence).
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    return opener.open(req, timeout=timeout)
+
+
 def agent_health(info, timeout=3):
     try:
         key = open(info["key_file"], encoding="utf-8").read().strip()
         req = urllib.request.Request(info["address"] + "/health",
                                      headers={"X-Key": key})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _direct_open(req, timeout) as r:
             return r.status == 200
     except Exception:
         return False
@@ -158,13 +167,13 @@ def shutdown_agent(info):
                                      data=b"{}", method="POST",
                                      headers={"X-Key": key,
                                               "Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=3)
+        _direct_open(req, 3)
         return True
     except Exception:
         return False
 
 
-def wait_health(info, timeout=30):
+def wait_health(info, timeout=90):
     deadline = time.time() + timeout
     while time.time() < deadline:
         if agent_health(info):
@@ -190,6 +199,13 @@ def monitor_exit_reason(named, watchdog_on):
     return None
 
 
+def _say(msg):
+    try:
+        print(msg, flush=True)
+    except Exception:
+        pass
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     smoke = "--smoke" in argv  # clean-env self-check: no wizard/center,
@@ -205,7 +221,7 @@ def main(argv=None):
             pass
     lock = SingleInstance(os.path.join(info["data_dir"], "launcher.lock"))
     if not lock.acquire():
-        print("Muse PC Suite 已在运行（单实例锁），本次启动退出。")
+        _say("Muse PC Suite 已在运行（单实例锁），本次启动退出。")
         return 2
     children, named = [], {}
     watchdog_on = "--no-watchdog" not in argv
@@ -218,6 +234,7 @@ def main(argv=None):
         cmds = child_commands()
         env = build_env(info)
         env["MUSE_AGENT_CMD_JSON"] = json.dumps(cmds["agent"])
+        env.setdefault("PYTHONUNBUFFERED", "1")
         if smoke:
             env.setdefault("MUSE_WATCHDOG_INTERVAL", "2")
             env.setdefault("MUSE_WATCHDOG_GRACE", "5")
@@ -250,34 +267,34 @@ def main(argv=None):
                             f"watchdog_on={watchdog_on}\n")
             except OSError:
                 pass
-        print(first_run.info_text(info))
+        _say(first_run.info_text(info))
         if smoke:
-            if not wait_health(info, timeout=30):
+            if not wait_health(info, timeout=90):
                 _smoke_log(info, "health FAIL agent_poll="
                            f"{named['agent'].poll()}")
-                print("SMOKE FAIL: agent health 未通过")
+                _say("SMOKE FAIL: agent health 未通过")
                 return 1
             _smoke_log(info, "health OK")
-            print("SMOKE agent health OK")
+            _say("SMOKE agent health OK")
             if watchdog_on:
                 named["agent"].terminate()
                 named["agent"].wait(timeout=10)
-                if not wait_health(info, timeout=45):
+                if not wait_health(info, timeout=60):
                     _smoke_log(info, "watchdog FAIL")
-                    print("SMOKE FAIL: 看门狗未把 agent 拉回来")
+                    _say("SMOKE FAIL: 看门狗未把 agent 拉回来")
                     return 1
                 _smoke_log(info, "watchdog OK")
-                print("SMOKE watchdog 自愈 OK")
-            print("SMOKE OK")
+                _say("SMOKE watchdog 自愈 OK")
+            _say("SMOKE OK")
             return 0
-        print("Muse PC Suite 运行中，Ctrl+C 或关闭窗口退出并回收子进程。"
+        _say("Muse PC Suite 运行中，Ctrl+C 或关闭窗口退出并回收子进程。"
               + ("（看门狗已启用，agent 异常退出会自动重启）"
                  if watchdog_on else ""))
         watchdog_respawn_at = 0.0
         while True:
             reason = monitor_exit_reason(named, watchdog_on)
             if reason:
-                print(reason)
+                _say(reason)
                 break
             if (watchdog_on and named.get("watchdog") is not None
                     and named["watchdog"].poll() not in (None, 3)
@@ -286,7 +303,7 @@ def main(argv=None):
                 # instance lock held by a standalone watchdog that
                 # already supervises; respawning would just exit
                 # again, so leave that one in charge.
-                print("watchdog 已退出，启动器重新拉起。")
+                _say("watchdog 已退出，启动器重新拉起。")
                 named["watchdog"] = spawn(
                     cmds["watchdog"],
                     os.path.join(info["data_dir"], "watchdog.log"),

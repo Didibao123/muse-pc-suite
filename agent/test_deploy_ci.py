@@ -170,13 +170,13 @@ class TWatchdogChain(unittest.TestCase):
     def test_health_auth_is_alive_not_down(self):
         # 401 = agent alive, watchdog key stale: must not restart.
         import urllib.error
-        orig = watchdog.urllib.request.urlopen
+        orig = watchdog.urllib.request.OpenerDirector.open
 
         seen_timeouts = []
-        def fake(req, timeout=None):
+        def fake(self, req, timeout=None):
             seen_timeouts.append(timeout)
             raise urllib.error.HTTPError(req.full_url, 401, "no", {}, None)
-        watchdog.urllib.request.urlopen = fake
+        watchdog.urllib.request.OpenerDirector.open = fake
         try:
             cfg = {"url": "http://127.0.0.1:8101",
                    "urls": ["http://127.0.0.1:8101"],
@@ -185,7 +185,7 @@ class TWatchdogChain(unittest.TestCase):
             self.assertEqual(seen_timeouts[-1], 0.7)
             self.assertTrue(watchdog.make_health(cfg)())
         finally:
-            watchdog.urllib.request.urlopen = orig
+            watchdog.urllib.request.OpenerDirector.open = orig
 
     def test_backoff_suppressed_start_keeps_fail_count(self):
         from core.ops import Watchdog as OpsWatchdog
