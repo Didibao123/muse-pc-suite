@@ -290,7 +290,7 @@ class TBuildAndCiDefinitions(unittest.TestCase):
             self.skipTest("no repo/staging layout (deployed install): "
                           "ci.yml is not shipped to the PC")
         ci = self._read(".github", "workflows", "ci.yml")
-        for ref in ("windows-latest", "run_all_tests.py --require-all",
+        for ref in ("runs-on: windows-", "run_all_tests.py --require-all",
                     "build_windows.ps1 -SmokeTest", "upload-artifact"):
             self.assertIn(ref, ci)
 
