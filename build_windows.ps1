@@ -127,8 +127,15 @@ if ($SmokeTest) {
     $env:MUSE_PC_SUITE_HOME = $smokeHome
     try {
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
-        if (-not $proc.WaitForExit(240000)) { $proc.Kill(); Fail "冒烟测试超时 240s；日志在 $smokeHome" }
-        if ($proc.ExitCode -ne 0) { Fail "冒烟测试失败，退出码 $($proc.ExitCode)；日志在 $smokeHome" }
+        $smokeOk = $proc.WaitForExit(240000)
+        if (-not $smokeOk) { $proc.Kill() }
+        if (-not $smokeOk -or $proc.ExitCode -ne 0) {
+            Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                $tail = (Get-Content $_.FullName -Tail 20 -ErrorAction SilentlyContinue) -join "%0A"
+                if ($tail) { Write-Host "::error title=smoke $($_.Name)::$tail" }
+            }
+            Fail "冒烟测试失败 ok=$smokeOk 退出码 $($proc.ExitCode)；日志在 $smokeHome"
+        }
         Write-Host "冒烟测试通过（agent 健康 + 看门狗自愈）" -ForegroundColor Green
     } finally {
         Remove-Item Env:MUSE_PC_SUITE_HOME -ErrorAction SilentlyContinue
