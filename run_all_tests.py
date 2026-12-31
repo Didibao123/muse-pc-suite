@@ -42,6 +42,9 @@ def discover(agent_dir=None, center_dir=None, here=None):
                 break
     found = []
     for label, d in candidates:
+        # Absolute paths: tests run with cwd=their own dir, so a relative
+        # --agent-dir would resolve as agent/agent/test_*.py (CI failure).
+        d = os.path.abspath(d)
         if not os.path.isdir(d):
             continue
         for name in sorted(os.listdir(d)):
