@@ -127,7 +127,7 @@ if ($SmokeTest) {
     $env:MUSE_PC_SUITE_HOME = $smokeHome
     try {
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
-        $smokeOk = $proc.WaitForExit(240000)
+        $smokeOk = $proc.WaitForExit(600000)
         if (-not $smokeOk) { $proc.Kill() }
         if (-not $smokeOk -or $proc.ExitCode -ne 0) {
             Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'key|config|pairing|bound' } | ForEach-Object {

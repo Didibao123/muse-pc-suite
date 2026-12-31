@@ -178,6 +178,13 @@ def main(argv=None):
     # spawn agent+watchdog, verify health, kill agent, verify the
     # watchdog brings it back, then shut everything down. Exit 0/1.
     info = first_run.run_first_run()
+    if smoke:
+        try:
+            with open(os.path.join(info["data_dir"], "launcher.log"),
+                      "a", encoding="utf-8") as f:
+                f.write(f"first_run done {info['address']}\n")
+        except OSError:
+            pass
     lock = SingleInstance(os.path.join(info["data_dir"], "launcher.lock"))
     if not lock.acquire():
         print("Muse PC Suite 已在运行（单实例锁），本次启动退出。")
@@ -217,6 +224,14 @@ def main(argv=None):
                                   os.path.join(info["data_dir"], "tray.log"),
                                   env, minimized=True)
             children.append(named["tray"])
+        if smoke:
+            try:
+                with open(os.path.join(info["data_dir"], "launcher.log"),
+                          "a", encoding="utf-8") as f:
+                    f.write(f"spawned agent={named['agent'].pid} "
+                            f"watchdog_on={watchdog_on}\n")
+            except OSError:
+                pass
         print(first_run.info_text(info))
         if smoke:
             if not wait_health(info, timeout=30):
