@@ -92,8 +92,12 @@ Write-Host "::notice title=build::打包控制中心"; Write-Host "打包控制�
 if ($LASTEXITCODE -ne 0) { Fail "控制中心打包失败" }
 
 # ---- 合并为一个便携目录 ----
-foreach ($name in @("MusePCSuite", "MusePCAgent", "MusePCCenter", "MusePCWatchdog")) {
-    Copy-Item "dist\_stage\$name\*" "dist\MusePCSuite\" -Recurse -Force
+# Launcher at root; agent/center/watchdog each in own subdir with
+# own _internal (merged onedir trees clobber each other).
+Copy-Item "dist\_stage\MusePCSuite\*" "dist\MusePCSuite\" -Recurse -Force
+foreach ($pair in @(@("MusePCAgent","agent"), @("MusePCCenter","center"), @("MusePCWatchdog","watchdog"))) {
+    New-Item -ItemType Directory -Path "dist\MusePCSuite\$($pair[1])" -Force | Out-Null
+    Copy-Item "dist\_stage\$($pair[0])\*" "dist\MusePCSuite\$($pair[1])\" -Recurse -Force
 }
 Remove-Item "dist\_stage" -Recurse -Force
 foreach ($doc in @("README.md", "SKILL.md", "LICENSE")) {
@@ -102,7 +106,7 @@ foreach ($doc in @("README.md", "SKILL.md", "LICENSE")) {
 Copy-Item "$agentDir\setup_gui_deps.py" "dist\MusePCSuite\"
 
 # ---- 校验产物 ----
-$minSize = @{ "MusePCSuite.exe" = 1MB; "MusePCAgent.exe" = 1MB; "MusePCCenter.exe" = 1MB; "MusePCWatchdog.exe" = 1MB }
+$minSize = @{ "MusePCSuite.exe" = 1MB; "agent\MusePCAgent.exe" = 1MB; "center\MusePCCenter.exe" = 1MB; "watchdog\MusePCWatchdog.exe" = 1MB }
 foreach ($exe in $minSize.Keys) {
     $p = "dist\MusePCSuite\$exe"
     if (-not (Test-Path $p)) { Fail "产物缺失 $p" }
@@ -113,7 +117,7 @@ foreach ($exe in $minSize.Keys) {
 
 # ---- 便携 zip + 校验和 ----
 Compress-Archive -Path "dist\MusePCSuite\*" -DestinationPath "dist\MusePCSuite-portable.zip" -Force
-$lines = Get-ChildItem "dist\MusePCSuite\*.exe", "dist\MusePCSuite-portable.zip" |
+$lines = Get-ChildItem "dist\MusePCSuite\*.exe", "dist\MusePCSuite\*\*.exe", "dist\MusePCSuite-portable.zip" |
     ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
 $lines | Set-Content "dist\SHA256SUMS.txt" -Encoding ascii
 Write-Host ""

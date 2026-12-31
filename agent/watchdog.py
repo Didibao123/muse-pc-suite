@@ -90,7 +90,10 @@ def resolve(env=None, base=None, frozen=None, exe_dir=None):
             cmd = None
     if not cmd:
         if frozen:
-            cmd = [os.path.join(exe_dir, "MusePCAgent.exe")]
+            cand = os.path.join(exe_dir, "..", "agent",
+                                "MusePCAgent.exe")
+            cmd = [os.path.normpath(cand) if os.path.exists(cand)
+                   else os.path.join(exe_dir, "MusePCAgent.exe")]
         else:
             py = sys.executable.replace("python.exe", "pythonw.exe")
             cmd = [py, os.path.join(base, "agent.py")]

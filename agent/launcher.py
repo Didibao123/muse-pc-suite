@@ -60,10 +60,18 @@ def child_commands(frozen=None, exe_dir=None, python=None):
     exe_dir = exe_dir or (os.path.dirname(sys.executable) if frozen else BASE)
     python = python or sys.executable
     if frozen:
+        # Each exe ships in its own subdir with its own _internal:
+        # merging four PyInstaller onedir trees into one folder let
+        # later copies clobber earlier ones' runtime files and the
+        # agent exe never started on the CI runner. Fall back to
+        # same-dir for pre-split installs.
+        def _exe(sub, name):
+            p = os.path.join(exe_dir, sub, name)
+            return p if os.path.exists(p) else os.path.join(exe_dir, name)
         return {
-            "agent": [os.path.join(exe_dir, "MusePCAgent.exe")],
-            "center": [os.path.join(exe_dir, "MusePCCenter.exe")],
-            "watchdog": [os.path.join(exe_dir, "MusePCWatchdog.exe")],
+            "agent": [_exe("agent", "MusePCAgent.exe")],
+            "center": [_exe("center", "MusePCCenter.exe")],
+            "watchdog": [_exe("watchdog", "MusePCWatchdog.exe")],
             "tray": None,  # control center provides the tray icon
         }
     center_app = os.path.join(BASE, "..", "muse-pc-center", "app.py")
