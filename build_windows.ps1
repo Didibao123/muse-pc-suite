@@ -127,10 +127,10 @@ if ($SmokeTest) {
     $env:MUSE_PC_SUITE_HOME = $smokeHome
     $env:MUSE_PC_SUITE_SKIP_ACL = "1"
     try {
-        $diag = Start-Process "dist\MusePCSuite\MusePCAgent.exe" -PassThru -NoNewWindow -RedirectStandardOutput "$smokeHome\agent-diag.log" -RedirectStandardError "$smokeHome\agent-diag-err.log"
-        $diagOk = $diag.WaitForExit(15000)
-        Write-Host "::notice title=agent-diag::exited=$diagOk code=$(if($diagOk){$diag.ExitCode}else{'running'})"
-        if (-not $diagOk) { $diag.Kill() }
+        # No diag direct-run of the agent exe here: PyInstaller
+        # onedir bootloader Kill() orphans the real agent child,
+        # which then holds port 8101 with a different key and
+        # the smoke health check can never pass.
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
         $smokeOk = $proc.WaitForExit(240000)
         if (-not $smokeOk) { $proc.Kill() }

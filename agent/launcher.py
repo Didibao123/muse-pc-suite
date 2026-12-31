@@ -120,6 +120,15 @@ def terminate_children(children, timeout=5):
             p.kill()
 
 
+def _smoke_log(info, msg):
+    try:
+        with open(os.path.join(info["data_dir"], "launcher.log"),
+                  "a", encoding="utf-8") as f:
+            f.write(f"smoke {msg}\n")
+    except OSError:
+        pass
+
+
 def agent_health(info, timeout=3):
     try:
         key = open(info["key_file"], encoding="utf-8").read().strip()
@@ -236,15 +245,20 @@ def main(argv=None):
         print(first_run.info_text(info))
         if smoke:
             if not wait_health(info, timeout=30):
+                _smoke_log(info, "health FAIL agent_poll="
+                           f"{named['agent'].poll()}")
                 print("SMOKE FAIL: agent health 未通过")
                 return 1
+            _smoke_log(info, "health OK")
             print("SMOKE agent health OK")
             if watchdog_on:
                 named["agent"].terminate()
                 named["agent"].wait(timeout=10)
                 if not wait_health(info, timeout=45):
+                    _smoke_log(info, "watchdog FAIL")
                     print("SMOKE FAIL: 看门狗未把 agent 拉回来")
                     return 1
+                _smoke_log(info, "watchdog OK")
                 print("SMOKE watchdog 自愈 OK")
             print("SMOKE OK")
             return 0
