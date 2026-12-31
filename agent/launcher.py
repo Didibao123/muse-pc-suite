@@ -98,12 +98,10 @@ def spawn(cmd, log_path, env, minimized=False):
     kw = {"env": env, "stdout": log, "stderr": subprocess.STDOUT,
           "stdin": subprocess.DEVNULL}
     if sys.platform.startswith("win"):
+        # CREATE_NO_WINDOW alone: adding STARTUPINFO SW_SHOWMINNOACTIVE
+        # hung Popen on the GitHub Windows runner (CI smoke, agent.log
+        # created, child never spawned).
         kw["creationflags"] = subprocess.CREATE_NO_WINDOW if minimized else 0
-        if minimized:
-            si = subprocess.STARTUPINFO()
-            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-            si.wShowWindow = 7  # SW_SHOWMINNOACTIVE
-            kw["startupinfo"] = si
     return subprocess.Popen(cmd, **kw)
 
 
