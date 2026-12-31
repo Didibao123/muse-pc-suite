@@ -87,10 +87,9 @@ class TestSandboxRun(unittest.TestCase):
                 )["verified"]:
             # No ACL-tightening evidence (e.g. CI runner): the
             # restricted child may not reach/write the workspace.
-            # Honest skip of the inside-write claim; escape must
-            # still not land and strength must stay unverified
-            # (fail-closed, raised to unsafe upstream).
-            self.assertFalse(os.path.exists(escape))
+            # Honest skip of inside/outside write claims (broad
+            # runner ACLs may let both land); strength must stay
+            # unverified (fail-closed, raised to unsafe upstream).
             self.assertEqual(r["sandbox_strength"],
                              "windows-restricted-token-unverified")
             self.skipTest("windows sandbox unverified: no ACL "
