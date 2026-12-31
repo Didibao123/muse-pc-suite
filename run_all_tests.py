@@ -110,7 +110,7 @@ def main(argv=None):
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=args.timeout)
             ok = r.returncode == 0
-            tail = (r.stdout + r.stderr).strip().splitlines()[-15:]
+            tail = (r.stdout + r.stderr).strip().splitlines()[-60:]
         except subprocess.TimeoutExpired:
             ok, tail = False, [f"timeout after {args.timeout}s"]
         dt = time.time() - t0

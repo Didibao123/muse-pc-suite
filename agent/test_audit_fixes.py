@@ -139,9 +139,14 @@ class TAuditFixesE2E(unittest.TestCase):
         self.assertEqual(r.get("status"), "rejected", r)
 
     def test_04_search_never_returns_key_or_outside_root(self):
+        # self-contained: a prior test's whitelist shrink must not
+        # cascade into this one if it failed mid-restore
+        self.cfg["allowedRoots"] = [self.root]
+        self._write_cfg()
         open(os.path.join(self.root, "agent-key.txt"), "w").write("k")
         open(os.path.join(self.root, "findme.txt"), "w").write("x")
-        self.req("POST", "/admin/index/rebuild", {})
+        s, rb = self.req("POST", "/admin/index/rebuild", {})
+        self.assertGreaterEqual(rb.get("indexed", 0), 1, rb)
         s, r = self.req("GET", "/files/search?q=agent-key")
         self.assertEqual(r["results"], [], r)
         s, r = self.req("GET", "/files/search?q=findme")
