@@ -78,7 +78,9 @@ def main(argv=None):
         print(f"{len(tests)} test files")
         return 0
     pyside = has_pyside6()
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen",
+               PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
+               MUSE_PC_SUITE_LANG="zh")  # CI locale is English/cp1252; tests assert zh text
     passed, failed, skipped = [], [], []
     for label, path in tests:
         name = f"{label}/{os.path.basename(path)}"
@@ -105,7 +107,7 @@ def main(argv=None):
         try:
             r = subprocess.run([sys.executable, path],
                                cwd=os.path.dirname(path), env=file_env,
-                               capture_output=True, text=True,
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=args.timeout)
             ok = r.returncode == 0
             tail = (r.stdout + r.stderr).strip().splitlines()[-15:]

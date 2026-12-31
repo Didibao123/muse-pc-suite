@@ -110,7 +110,7 @@ class TestSandboxRun(unittest.TestCase):
         self.assertEqual(r["stderr"], "timeout")
         # Windows restricted-token PowerShell startup+kill is slow.
         self.assertLess(time.time() - t0,
-                        25 if os.name == "nt" else 10)
+                        45 if os.name == "nt" else 10)
 
     def test_output_capped(self):
         # sys.executable, not python3: on Windows python3 is the

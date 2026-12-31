@@ -25,6 +25,11 @@ Config (environment):
 The key is never logged and never put in a URL.
 """
 import base64, json, os, sys, urllib.request, urllib.error, urllib.parse
+try:
+    sys.stdin.reconfigure(encoding='utf-8', errors='replace')
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 AGENT_URL = os.environ.get("MUSE_AGENT_URL", "http://127.0.0.1:8101").rstrip("/")

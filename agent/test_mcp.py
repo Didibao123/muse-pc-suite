@@ -61,7 +61,7 @@ class McpE2E(unittest.TestCase):
                    MUSE_AGENT_KEY=key)
         return subprocess.Popen(
             [sys.executable, os.path.join(HERE, "mcp_server.py")], env=env,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding='utf-8', errors='replace')
 
     @classmethod
     def tearDownClass(cls):

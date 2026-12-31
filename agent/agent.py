@@ -26,6 +26,12 @@
 #      device         GET /device, POST /admin/device (naming only)
 #      audit chain    health/selfcheck report hash-chain status
 import contextvars, hashlib, hmac, io, json, logging, math, os, secrets, threading, time, uuid
+import sys as _sys
+try:
+    _sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    _sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 from logging.handlers import RotatingFileHandler
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -179,7 +185,7 @@ DEFAULTS = {
     "bind_host": "127.0.0.1",          # set to Tailscale IP on Windows; never public
     "allow_public_bind": False,
     "port": 8101,
-    "allowedRoots": ["E:/Muse"] if os.name == "nt" else [os.path.join(BASE, "workspace")],
+    "allowedRoots": (["E:/Muse"] if os.path.isdir("E:/") else [os.path.join(BASE, "workspace")]) if os.name == "nt" else [os.path.join(BASE, "workspace")],
     "permissions": {"read": True, "write": False, "shell": False, "gui": False, "unsafe": False},
     "confirm_required_for": ["write", "shell", "gui", "unsafe"],
     "approval_mode": "per_action",  # per_action | session | allow_all
