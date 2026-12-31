@@ -122,6 +122,9 @@ def main(argv=None):
             print(f"FAIL {name} ({dt:.1f}s)")
             for line in tail:
                 print("    " + line)
+            if os.environ.get("GITHUB_ACTIONS"):
+                msg = "%0A".join(tail).replace("%", "%25")[:3000]
+                print(f"::error title=FAIL {name}::{msg}")
     print(f"\n{len(passed)} passed, {len(failed)} failed, "
           f"{len(skipped)} skipped, {len(tests)} total")
     if skipped:
