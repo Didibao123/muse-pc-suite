@@ -67,14 +67,14 @@ foreach ($d in @("build", "dist")) {
 }
 New-Item -ItemType Directory -Path "dist\MusePCSuite" -Force | Out-Null
 
-$common = @("--noconfirm", "--clean", "--onedir", "--distpath", "dist\_stage", "--workpath", "build")
+$common = @("--noconfirm", "--onedir", "--distpath", "dist\_stage", "--workpath", "build")
 
-Write-Host "打包启动器 MusePCSuite.exe ..."
+Write-Host "::notice title=build::打包启动器"; Write-Host "打包启动器 MusePCSuite.exe ..."
 & python -m PyInstaller @common --windowed --name MusePCSuite `
-    --paths $agentDir --hidden-import wizard_qt --hidden-import core.pairing --hidden-import core.sandbox --hidden-import PySide6.QtWidgets --hidden-import PySide6.QtGui --hidden-import PySide6.QtCore "$agentDir\launcher.py"
+    --paths $agentDir --hidden-import wizard_qt --hidden-import core.pairing --hidden-import core.sandbox --hidden-import PySide6.QtWidgets --hidden-import PySide6.QtGui --hidden-import PySide6.QtCore --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets --exclude-module PySide6.QtWebEngineQuick --exclude-module PySide6.QtQuick --exclude-module PySide6.QtQml --exclude-module PySide6.Qt3DCore --exclude-module PySide6.QtCharts --exclude-module PySide6.QtDataVisualization --exclude-module PySide6.QtMultimedia --exclude-module PySide6.QtPdf --exclude-module PySide6.QtSql --exclude-module PySide6.QtTest --exclude-module PySide6.QtDesigner --exclude-module PySide6.QtHelp --exclude-module PySide6.QtLocation --exclude-module PySide6.QtPositioning --exclude-module PySide6.QtSensors --exclude-module PySide6.QtSerialPort --exclude-module PySide6.QtBluetooth --exclude-module PySide6.QtNfc --exclude-module PySide6.QtWebChannel --exclude-module PySide6.QtWebSockets --exclude-module PySide6.QtRemoteObjects --exclude-module PySide6.QtScxml --exclude-module PySide6.QtStateMachine --exclude-module PySide6.QtTextToSpeech --exclude-module PySide6.QtNetworkAuth "$agentDir\launcher.py"
 if ($LASTEXITCODE -ne 0) { Fail "启动器打包失败" }
 
-Write-Host "打包代理 MusePCAgent.exe ..."
+Write-Host "::notice title=build::打包代理"; Write-Host "打包代理 MusePCAgent.exe ..."
 & python -m PyInstaller @common --windowed --name MusePCAgent `
     --paths $agentDir `
     --hidden-import core.safety --hidden-import core.config --hidden-import core.ui_logic --hidden-import core.ops --hidden-import core.shell --hidden-import core.screen --hidden-import core.flaui --hidden-import core.pairing --hidden-import core.connector --hidden-import core.mcp_tools --hidden-import core.approval --hidden-import core.index --hidden-import core.update --hidden-import core.sandbox `
@@ -82,13 +82,13 @@ Write-Host "打包代理 MusePCAgent.exe ..."
     "$agentDir\agent.py"
 if ($LASTEXITCODE -ne 0) { Fail "代理打包失败" }
 
-Write-Host "打包看门狗 MusePCWatchdog.exe ..."
+Write-Host "::notice title=build::打包看门狗"; Write-Host "打包看门狗 MusePCWatchdog.exe ..."
 & python -m PyInstaller @common --windowed --name MusePCWatchdog `
     --paths $agentDir --hidden-import core.ops "$agentDir\watchdog.py"
 if ($LASTEXITCODE -ne 0) { Fail "看门狗打包失败" }
 
-Write-Host "打包控制中心 MusePCCenter.exe ..."
-& python -m PyInstaller @common --windowed --name MusePCCenter $centerApp
+Write-Host "::notice title=build::打包控制中心"; Write-Host "打包控制中心 MusePCCenter.exe ..."
+& python -m PyInstaller @common --windowed --name MusePCCenter --exclude-module PySide6.QtWebEngineCore --exclude-module PySide6.QtWebEngineWidgets --exclude-module PySide6.QtWebEngineQuick --exclude-module PySide6.QtQuick --exclude-module PySide6.QtQml --exclude-module PySide6.Qt3DCore --exclude-module PySide6.QtCharts --exclude-module PySide6.QtDataVisualization --exclude-module PySide6.QtMultimedia --exclude-module PySide6.QtPdf --exclude-module PySide6.QtSql --exclude-module PySide6.QtTest --exclude-module PySide6.QtDesigner --exclude-module PySide6.QtHelp --exclude-module PySide6.QtLocation --exclude-module PySide6.QtPositioning --exclude-module PySide6.QtSensors --exclude-module PySide6.QtSerialPort --exclude-module PySide6.QtBluetooth --exclude-module PySide6.QtNfc --exclude-module PySide6.QtWebChannel --exclude-module PySide6.QtWebSockets --exclude-module PySide6.QtRemoteObjects --exclude-module PySide6.QtScxml --exclude-module PySide6.QtStateMachine --exclude-module PySide6.QtTextToSpeech --exclude-module PySide6.QtNetworkAuth $centerApp
 if ($LASTEXITCODE -ne 0) { Fail "控制中心打包失败" }
 
 # ---- 合并为一个便携目录 ----
@@ -122,11 +122,12 @@ Write-Host "便携包：dist\MusePCSuite-portable.zip；校验和：dist\SHA256S
 Write-Host "下一步实机验证：双击启动 -> 首次向导 -> 控制中心显示已连接 -> 只读调用 -> 确认拦截。"
 if ($SmokeTest) {
     # 干净数据目录冒烟：启动器拉起代理+看门狗、健康检查、杀代理验自愈。
-    Write-Host "冒烟测试（干净数据目录）..."
+    Write-Host "::notice title=build::冒烟测试（干净数据目录）"; Write-Host "冒烟测试（干净数据目录）..."
     $smokeHome = Join-Path $env:TEMP ("MusePCSuite-smoke-" + [guid]::NewGuid().ToString("N"))
     $env:MUSE_PC_SUITE_HOME = $smokeHome
     try {
-        $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -Wait -PassThru -NoNewWindow
+        $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
+        if (-not $proc.WaitForExit(240000)) { $proc.Kill(); Fail "冒烟测试超时 240s；日志在 $smokeHome" }
         if ($proc.ExitCode -ne 0) { Fail "冒烟测试失败，退出码 $($proc.ExitCode)；日志在 $smokeHome" }
         Write-Host "冒烟测试通过（agent 健康 + 看门狗自愈）" -ForegroundColor Green
     } finally {
