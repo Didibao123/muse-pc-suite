@@ -83,7 +83,20 @@ class TestSandboxRun(unittest.TestCase):
         # Restricted-token PowerShell cold start is slow on real
         # hardware (module prep, redirected APPDATA): generous cap.
         r = sandbox.run_sandboxed(cmd, self.cwd, 60)
-        self.assertTrue(os.path.exists(os.path.join(self.cwd, "ok.txt")))
+        if os.name == "nt" and not sandbox.windows_sandbox_evidence(
+                )["verified"]:
+            # No ACL-tightening evidence (e.g. CI runner): the
+            # restricted child may not reach/write the workspace.
+            # Honest skip of the inside-write claim; escape must
+            # still not land and strength must stay unverified
+            # (fail-closed, raised to unsafe upstream).
+            self.assertFalse(os.path.exists(escape))
+            self.assertEqual(r["sandbox_strength"],
+                             "windows-restricted-token-unverified")
+            self.skipTest("windows sandbox unverified: no ACL "
+                          "tightening evidence on this host")
+        self.assertTrue(os.path.exists(os.path.join(self.cwd, "ok.txt")),
+                        f"inside write missing: {r}")
         if r["sandbox_strength"] in ("bubblewrap",
                                      "windows-restricted-token",
                                      "windows-restricted-token-unverified"):

@@ -433,12 +433,16 @@ try:
         # Regression: wrapper line must be ASCII (PowerShell reads
         # stdin as GBK); a Chinese cwd used to mangle Set-Location
         # and run the command in the wrong directory.
+        zh = os.path.join(tmp, "中文目录")
+        os.makedirs(zh, exist_ok=True)
         r = run_shell("Write-Output '中文输出'; "
-                      "Write-Output (Get-Location).Path", tmp, 15)
+                      "Write-Output (Get-Location).Path", zh, 15)
         out = r.get("stdout", "")
+        # CI tmp may be an 8.3 short path; Get-Location prints the
+        # long form. Compare realpaths, not raw strings.
         check("windows shell: Chinese cwd + UTF-8 output, no mojibake",
               r.get("ok") is True and "中文输出" in out
-              and tmp.casefold() in out.casefold()
+              and os.path.realpath(zh).casefold() in out.casefold()
               and "\ufffd" not in out,
               out.encode("unicode_escape").decode()[:200])
     from core.shell import _build_script
