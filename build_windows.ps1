@@ -75,7 +75,7 @@ Write-Host "::notice title=build::打包启动器"; Write-Host "打包启动器 
 if ($LASTEXITCODE -ne 0) { Fail "启动器打包失败" }
 
 Write-Host "::notice title=build::打包代理"; Write-Host "打包代理 MusePCAgent.exe ..."
-& python -m PyInstaller @common --windowed --name MusePCAgent `
+& python -m PyInstaller @common --console --name MusePCAgent `
     --paths $agentDir `
     --hidden-import core.safety --hidden-import core.config --hidden-import core.ui_logic --hidden-import core.ops --hidden-import core.shell --hidden-import core.screen --hidden-import core.flaui --hidden-import core.pairing --hidden-import core.connector --hidden-import core.mcp_tools --hidden-import core.approval --hidden-import core.index --hidden-import core.update --hidden-import core.sandbox `
     --collect-all PIL --collect-all winrt `
@@ -83,7 +83,7 @@ Write-Host "::notice title=build::打包代理"; Write-Host "打包代理 MusePC
 if ($LASTEXITCODE -ne 0) { Fail "代理打包失败" }
 
 Write-Host "::notice title=build::打包看门狗"; Write-Host "打包看门狗 MusePCWatchdog.exe ..."
-& python -m PyInstaller @common --windowed --name MusePCWatchdog `
+& python -m PyInstaller @common --console --name MusePCWatchdog `
     --paths $agentDir --hidden-import core.ops "$agentDir\watchdog.py"
 if ($LASTEXITCODE -ne 0) { Fail "看门狗打包失败" }
 
@@ -130,7 +130,8 @@ if ($SmokeTest) {
         $smokeOk = $proc.WaitForExit(240000)
         if (-not $smokeOk) { $proc.Kill() }
         if (-not $smokeOk -or $proc.ExitCode -ne 0) {
-            Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'key|config|pairing|bound' } | ForEach-Object {
+                Write-Host "::notice title=smoke-file::$($_.Name) $($_.Length)"
                 $tail = (Get-Content $_.FullName -Tail 20 -ErrorAction SilentlyContinue) -join "%0A"
                 if ($tail) { Write-Host "::error title=smoke $($_.Name)::$tail" }
             }
