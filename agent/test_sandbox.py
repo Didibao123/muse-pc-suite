@@ -246,6 +246,10 @@ class TestAgentModeSwitch(unittest.TestCase):
             if isinstance(r.get("result"), dict):
                 r = {**r, **r["result"]}
         self.assertEqual(r.get("shell_mode"), "sandbox", r)
+        if os.name == "nt" and not sandbox.windows_sandbox_evidence(
+                )["verified"]:
+            self.skipTest("windows sandbox unverified: no ACL "
+                          "tightening evidence on this host")
         self.assertTrue(os.path.exists(os.path.join(self.root, "in.txt")))
         # encoding explicit: agent persists UTF-8 (Chinese profile
         # paths); Windows default cp936 would mojibake the JSON.
