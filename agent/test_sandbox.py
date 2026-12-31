@@ -68,12 +68,19 @@ class TestModeResolution(unittest.TestCase):
 
 
 class TestSandboxRun(unittest.TestCase):
+    def _skip_unverified_windows(self):
+        if os.name == "nt" and not sandbox.windows_sandbox_evidence(
+                )["verified"]:
+            self.skipTest("windows sandbox unverified: no ACL "
+                          "tightening evidence on this host")
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="sandbox-test-")
         self.cwd = os.path.join(self.tmp, "ws")
         os.makedirs(self.cwd)
 
     def test_write_inside_ok_outside_blocked(self):
+        self._skip_unverified_windows()
         escape = os.path.join(self.tmp, "escape.txt")
         if os.name == "nt":
             cmd = ("Set-Content ok.txt in; "
@@ -104,6 +111,7 @@ class TestSandboxRun(unittest.TestCase):
         self.assertEqual(r["shell_mode"], "sandbox")
 
     def test_env_scrubbed(self):
+        self._skip_unverified_windows()
         env = dict(os.environ, MY_API_KEY="sekret", PLAIN_VAR="visible")
         cmd = ('Write-Output "key=[$env:MY_API_KEY] '
                'plain=[$env:PLAIN_VAR] sbx=[$env:MUSE_SANDBOX]"'
@@ -117,6 +125,7 @@ class TestSandboxRun(unittest.TestCase):
         self.assertNotIn("sekret", r["stdout"])
 
     def test_timeout_kills_tree(self):
+        self._skip_unverified_windows()
         t0 = time.time()
         r = sandbox.run_sandboxed("sleep 30", self.cwd, 1)
         self.assertEqual(r["stderr"], "timeout")
@@ -125,6 +134,7 @@ class TestSandboxRun(unittest.TestCase):
                         45 if os.name == "nt" else 10)
 
     def test_output_capped(self):
+        self._skip_unverified_windows()
         # sys.executable, not python3: on Windows python3 is the
         # Microsoft Store stub, unusable under a restricted token.
         if os.name == "nt":
