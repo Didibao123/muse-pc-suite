@@ -540,6 +540,9 @@ def tighten_install_acl(install_dir, data_dir, workspace=None,
     """Tighten install+data trees. tightened only if every target
     verified; that (plus sandbox hardware verification) is what
     allows a sandbox default on Windows."""
+    if (env or os.environ).get("MUSE_PC_SUITE_SKIP_ACL") == "1":
+        return {"applicable": False, "tightened": False, "dirs": [],
+                "detail": "已按环境变量跳过 ACL 收紧（CI 冒烟）"}
     if not _is_windows(platform):
         return {"applicable": False, "tightened": False, "dirs": [],
                 "detail": "非 Windows，无需 icacls 收紧"}

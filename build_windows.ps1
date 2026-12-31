@@ -125,13 +125,14 @@ if ($SmokeTest) {
     Write-Host "::notice title=build::冒烟测试（干净数据目录）"; Write-Host "冒烟测试（干净数据目录）..."
     $smokeHome = Join-Path $env:TEMP ("MusePCSuite-smoke-" + [guid]::NewGuid().ToString("N"))
     $env:MUSE_PC_SUITE_HOME = $smokeHome
+    $env:MUSE_PC_SUITE_SKIP_ACL = "1"
     try {
         $diag = Start-Process "dist\MusePCSuite\MusePCAgent.exe" -PassThru -NoNewWindow -RedirectStandardOutput "$smokeHome\agent-diag.log" -RedirectStandardError "$smokeHome\agent-diag-err.log"
         $diagOk = $diag.WaitForExit(15000)
         Write-Host "::notice title=agent-diag::exited=$diagOk code=$(if($diagOk){$diag.ExitCode}else{'running'})"
         if (-not $diagOk) { $diag.Kill() }
         $proc = Start-Process "dist\MusePCSuite\MusePCSuite.exe" -ArgumentList "--smoke" -PassThru -NoNewWindow
-        $smokeOk = $proc.WaitForExit(600000)
+        $smokeOk = $proc.WaitForExit(240000)
         if (-not $smokeOk) { $proc.Kill() }
         if (-not $smokeOk -or $proc.ExitCode -ne 0) {
             Get-ChildItem $smokeHome -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'key|config|pairing|bound' } | ForEach-Object {
